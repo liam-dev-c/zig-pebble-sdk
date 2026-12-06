@@ -312,6 +312,8 @@ const PebbleAppinfoObject = struct {
     messageKeys: std.json.ArrayHashMap(u32),
     resources: @FieldType(PebbleAppMetadata, "resources"),
     capabilities: []const PebbleCapability,
+    manifestVersion: u32,
+    usesPermissions: ?[]const []const u8 = null,
 };
 
 fn pebble_appinfo_json_template(b: *std.Build, name: []const u8, metadata: PebbleAppMetadata) []const u8 {
@@ -335,8 +337,10 @@ fn pebble_appinfo_json_template(b: *std.Build, name: []const u8, metadata: Pebbl
         .messageKeys = message_keys_map,
         .resources = metadata.resources,
         .capabilities = metadata.capabilities,
+        .manifestVersion = metadata.manifestVersion,
+        .usesPermissions = if (metadata.usesPermissions.len > 0) metadata.usesPermissions else null,
     };
-    return std.json.Stringify.valueAlloc(b.allocator, appinfo_object, .{}) catch @panic("OOM");
+    return std.json.Stringify.valueAlloc(b.allocator, appinfo_object, .{ .emit_null_optional_fields = false }) catch @panic("OOM");
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -447,6 +451,8 @@ pub const PebbleAppMetadata = struct {
         onlyShownOnCommunication: bool = false,
     } = .{},
     capabilities: []const PebbleCapability = &.{},
+    manifestVersion: u32 = 2,
+    usesPermissions: []const []const u8 = &.{},
     messageKeys: []const PebbleAppMessageKey = &.{},
     resources: struct {
         media: []const PebbleAppMedia = &.{},
